@@ -5,8 +5,6 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.Date
 
-class DrugEntity {
-}
 @Entity(tableName = "drugs")
 class Drug(var name: String) {
     @PrimaryKey(autoGenerate = true)

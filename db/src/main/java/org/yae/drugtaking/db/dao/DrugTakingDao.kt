@@ -35,7 +35,10 @@ abstract class DrugTakingDao(db: DrugDb) {
     }
 
     @Query("SELECT * FROM drug_takings ORDER BY taking_date DESC")
-    abstract suspend fun listDrugTakings(): List<DrugTakingEntity?>?
+    abstract suspend fun listDrugTakings(): List<DrugTakingEntity>
+
+    @Query("SELECT * FROM drug_takings WHERE drug_id = :drugId ORDER BY taking_date DESC")
+    abstract suspend fun listDrugTakingsByDrug(drugId: Long): List<DrugTakingEntity>
 
     @Delete
     protected abstract suspend fun innerDeleteDrugTaking(drugTaking: DrugTakingEntity)
