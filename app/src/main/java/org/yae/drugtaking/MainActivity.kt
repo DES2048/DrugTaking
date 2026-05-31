@@ -17,13 +17,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dagger.hilt.android.AndroidEntryPoint
+import org.yae.drugtaking.db.DrugDbBackupService
 import org.yae.drugtaking.ui.AppBar
 import org.yae.drugtaking.ui.MainScreen
 import org.yae.drugtaking.ui.MainScreenViewModel
 import org.yae.drugtaking.ui.theme.DrugTakingTheme
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var backupService: DrugDbBackupService
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -32,7 +36,7 @@ class MainActivity : ComponentActivity() {
                 val vm:MainScreenViewModel = viewModel()
                 Scaffold(modifier = Modifier.fillMaxSize(),
                     topBar = {
-                        AppBar()
+                        AppBar(backupService)
                     },
                    floatingActionButton = {
                        FloatingActionButton(onClick = vm::startAddDrug) {

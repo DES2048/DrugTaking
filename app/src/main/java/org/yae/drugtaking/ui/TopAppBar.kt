@@ -1,6 +1,9 @@
 package org.yae.drugtaking.ui
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -21,16 +24,62 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
-import org.yae.drugtaking.backupDrugDb
-import org.yae.drugtaking.restoreDrugDb
+import kotlinx.coroutines.withContext
+import org.yae.drugtaking.db.DrugDbBackupService
+import java.io.File
+import java.nio.charset.StandardCharsets
+import kotlin.contracts.contract
+
+const val DB_BACKUP_JSON_FILE = "drugs_db_backup.json"
 
 @OptIn(ExperimentalMaterial3Api::class, DelicateCoroutinesApi::class)
 @Composable
-fun AppBar(modifier:Modifier = Modifier) {
+fun AppBar(backupService: DrugDbBackupService, modifier:Modifier = Modifier) {
     val context = LocalContext.current
 
+    val backupFileLauncher = rememberLauncherForActivityResult(
+        contract = CreateDocument("application/json")
+    ) { result ->
+        result?.let { uri ->
+            val contentResolver = context.contentResolver
+
+
+                GlobalScope.launch {
+                    contentResolver.openOutputStream(uri, "w")?.use { os ->
+                        backupService.backup(os)
+                    }
+
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "Backup completed", Toast.LENGTH_LONG)
+                            .show()
+                    }
+
+                }
+        }
+    }
+
+    val restoreFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { result ->
+        result?.let { uri ->
+            val contentResolver = context.contentResolver
+
+            GlobalScope.launch {
+                contentResolver.openInputStream(uri)?.use { inputStream ->
+                    val text = inputStream.reader(StandardCharsets.UTF_8).readText()
+                    backupService.restore(text)
+
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "restore completed", Toast.LENGTH_LONG)
+                        .show()
+                }
+            }
+        }
+    }
     TopAppBar(
         title = {
             Text(text = "Лекарства")
@@ -51,21 +100,13 @@ fun AppBar(modifier:Modifier = Modifier) {
                     DropdownMenuItem(
                         text = { Text("Backup") },
                         onClick = {
-                            GlobalScope.launch {
-                                backupDrugDb(context)
-                                Toast.makeText(context, "Backup completed", Toast.LENGTH_LONG)
-                                    .show()
-                            }
+                            backupFileLauncher.launch(DB_BACKUP_JSON_FILE)
                         }
                     )
                     DropdownMenuItem(
                         text = { Text("Restore") },
                         onClick = {
-                            GlobalScope.launch {
-                                    restoreDrugDb(context)
-                                    Toast.makeText(context, "Restore completed", Toast.LENGTH_LONG)
-                                        .show()
-                            }
+                            restoreFileLauncher.launch(arrayOf("application/json"))
                         }
                     )
                 }
