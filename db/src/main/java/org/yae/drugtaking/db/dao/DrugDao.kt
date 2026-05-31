@@ -24,4 +24,7 @@ abstract class DrugDao {
 
     @Delete
     abstract suspend fun deleteDrug(drug: Drug)
+
+    @Query("DELETE FROM drugs")
+    abstract suspend fun deleteAll()
 }
