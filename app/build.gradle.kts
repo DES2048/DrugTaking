@@ -10,6 +10,40 @@ android {
     namespace = "org.yae.drugtaking"
     compileSdk = 35
 
+    data class SignConfig(val storeFile:String, val storePassword:String, val keyAlias:String,
+                          val keyPassword:String)
+
+    fun getSigningConfig(key:String):SignConfig {
+        return SignConfig(
+            storeFile = project.property("signing.${key}.storeFile") as String,
+            storePassword = project.property("signing.${key}.storePassword") as String,
+            keyAlias = project.property("signing.${key}.keyAlias") as String,
+            keyPassword = project.property("signing.${key}.keyPassword") as String
+        )
+    }
+    signingConfigs {
+        if (project.hasProperty("signing.debug.storeFile")) {
+            getByName("debug") {
+                val config = getSigningConfig("debug")
+                storeFile = file(config.storeFile)
+                storePassword = config.storePassword
+                keyAlias = config.keyAlias
+                keyPassword = config.keyPassword
+            }
+        }
+
+        if (project.hasProperty("signing.release.storeFile")) {
+            create("release") {
+                val config = getSigningConfig("release")
+                storeFile = file(config.storeFile)
+                storePassword = config.storePassword
+                keyAlias = config.keyAlias
+                keyPassword = config.keyPassword
+            }
+        }
+    }
+
+
     defaultConfig {
         applicationId = "org.yae.drugtaking"
         minSdk = 24
