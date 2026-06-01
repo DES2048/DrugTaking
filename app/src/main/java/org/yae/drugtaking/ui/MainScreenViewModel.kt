@@ -19,6 +19,7 @@ class MainScreenViewModel
     val drugs = drugRepo.drugs
     var openAddDrugDialog by mutableStateOf(false)
 
+    var editedDrug:Drug? = null
     private suspend fun addDrug(drug: Drug) {
         drugRepo.addDrug(drug)
     }
@@ -34,9 +35,15 @@ class MainScreenViewModel
         }
     }
 
+    fun startEditDrug(drug: Drug) {
+        editedDrug = drug
+        openAddDrugDialog = true
+    }
     fun updateDrug(drug: Drug) {
         viewModelScope.launch {
             drugRepo.updateDrug(drug)
+            editedDrug = null
+            openAddDrugDialog = false
         }
     }
 

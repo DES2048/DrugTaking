@@ -56,8 +56,12 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: MainScreenViewModel = v
 
     if (viewModel.openAddDrugDialog) {
         AddEditDrugDialog(
-            onConfirm = viewModel::finishAddDrug,
-            onDismiss = { viewModel.openAddDrugDialog = false })
+            onConfirm = if (viewModel.editedDrug != null) viewModel::updateDrug else viewModel::finishAddDrug,
+            onDismiss = {
+                viewModel.openAddDrugDialog = false
+                viewModel.editedDrug = null
+            }, viewModel.editedDrug)
+
     }
 
     var confirmDialogState by remember { mutableStateOf<ConfirmDialogState?>(null) }
@@ -91,7 +95,7 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: MainScreenViewModel = v
                             confirmDialogState = null
                                     },
                         onDismiss = { confirmDialogState = null})
-                }, onEditDrug = {})
+                }, onEditDrug = { viewModel.startEditDrug(drug)})
             }
         }
     }
@@ -216,15 +220,16 @@ fun ConfirmDialog(state: ConfirmDialogState) {
 fun AddEditDrugDialog(onConfirm: (Drug) -> Unit, onDismiss: () -> Unit, drug: Drug? = null) {
     Dialog(onDismiss) {
         var drugName by rememberSaveable {
-            mutableStateOf("")
+            mutableStateOf(drug?.name ?: "")
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(5.dp)
         ) {
+            val verb  = if (drug != null) "Редактировать" else "Добавить"
             Text(
-                "Добавить лекарство",
+                "$verb лекарство",
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -242,9 +247,10 @@ fun AddEditDrugDialog(onConfirm: (Drug) -> Unit, onDismiss: () -> Unit, drug: Dr
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
                 Button(onClick = {
-                    onConfirm(Drug(name = drugName.trim()))
+                    val drugForSave = drug?.copy(name = drugName.trim()) ?: Drug(name = drugName.trim())
+                    onConfirm( drugForSave)
                 }) {
-                    Text("Добавить")
+                    Text("Сохранить")
                 }
                 Button(onClick = onDismiss) {
                     Text("Отмена")
